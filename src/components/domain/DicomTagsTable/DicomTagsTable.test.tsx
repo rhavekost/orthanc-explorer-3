@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'jest-axe';
 import { DicomTagsTable } from './index';
 import type { DicomTagRow } from './types';
 
@@ -62,5 +63,10 @@ describe('DicomTagsTable', () => {
     const t0 = performance.now();
     render(<DicomTagsTable rows={big} />);
     expect(performance.now() - t0).toBeLessThan(300);
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<DicomTagsTable rows={rows} />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

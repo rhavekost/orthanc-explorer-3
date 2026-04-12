@@ -1,6 +1,7 @@
 // src/components/domain/SeriesThumbnail.test.tsx
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { axe } from 'jest-axe';
 import { loadConfig, __resetConfigForTests } from '@/config/runtime';
 import { SeriesThumbnail } from './SeriesThumbnail';
 
@@ -30,5 +31,10 @@ describe('SeriesThumbnail', () => {
     render(<SeriesThumbnail seriesId="abc" alt="Series abc" />);
     fireEvent.error(screen.getByRole('img'));
     expect(screen.getByTestId('series-thumbnail-fallback')).toBeInTheDocument();
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<SeriesThumbnail seriesId="abc" alt="Series abc" />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });
