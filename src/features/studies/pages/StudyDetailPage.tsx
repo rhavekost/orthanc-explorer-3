@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -14,21 +14,10 @@ import {
   HardDrive,
   Layers,
   Image,
-  LayoutGrid,
-  List,
   AlertTriangle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Badge } from '@/components/ui/badge';
 import {
   Breadcrumb,
@@ -53,15 +42,11 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  useStudy,
-  useStudySeries,
-  useInstancePreview,
-  useStudySharedTags,
-} from '@/features/studies/hooks/use-studies';
+import { useStudy, useStudySeries, useStudySharedTags } from '@/features/studies/hooks/use-studies';
 import { formatPatientName, formatDiskSize } from '@/shared/utils/format';
 import { MetadataCard } from '@/components/domain/MetadataCard';
 import { ModalityBadge } from '@/components/domain/ModalityBadge';
+import { SeriesList } from '@/features/series/components/SeriesList';
 import SendStudyDialog from '@/features/studies/components/SendStudyDialog';
 import { useTabLabel } from '@/shared/hooks/use-tab-label';
 import { AnonymizeDialog } from '@/features/studies/components/AnonymizeDialog';
@@ -75,34 +60,6 @@ import { downloadStudyAction } from '@/actions/downloadStudy';
 import { OrthancError } from '@/lib/errors';
 import type { OrthancStudy } from '@/api/studies';
 
-function SeriesThumbnail({ instanceId }: { instanceId?: string }) {
-  const { data: previewBlob, isLoading } = useInstancePreview(instanceId ?? '');
-  const previewUrl = useMemo(
-    () => (previewBlob ? URL.createObjectURL(previewBlob) : null),
-    [previewBlob],
-  );
-  useEffect(
-    () => () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    },
-    [previewUrl],
-  );
-
-  if (isLoading) return <Skeleton className="h-16 w-16 rounded shrink-0" />;
-  if (previewUrl) {
-    return (
-      <div className="h-16 w-16 rounded overflow-hidden bg-black shrink-0">
-        <img src={previewUrl} alt="Series preview" className="w-full h-full object-cover" />
-      </div>
-    );
-  }
-  return (
-    <div className="h-16 w-16 bg-muted rounded flex items-center justify-center shrink-0">
-      <Image className="h-6 w-6 text-muted-foreground" />
-    </div>
-  );
-}
-
 export default function StudyDetailPage() {
   const { t } = useTranslation();
   const { studyId } = useParams<{ studyId: string }>();
@@ -115,7 +72,6 @@ export default function StudyDetailPage() {
   const [sendOpen, setSendOpen] = useState(false);
   const [anonOpen, setAnonOpen] = useState(false);
   const [modifyOpen, setModifyOpen] = useState(false);
-  const [seriesView, setSeriesView] = useState<'grid' | 'table'>('table');
 
   const deleteMutation = useMutation({
     mutationFn: (orthancStudy: OrthancStudy) => deleteStudyAction(orthancStudy),
@@ -393,100 +349,12 @@ export default function StudyDetailPage() {
             <div className="lg:col-span-2">
               <Card>
                 <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
-                      Series ({series.length})
-                    </CardTitle>
-                    <ToggleGroup
-                      type="single"
-                      value={seriesView}
-                      onValueChange={(v) => v && setSeriesView(v as 'grid' | 'table')}
-                      size="sm"
-                    >
-                      <ToggleGroupItem value="grid" aria-label="Grid view">
-                        <LayoutGrid className="h-3.5 w-3.5" />
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="table" aria-label="Table view">
-                        <List className="h-3.5 w-3.5" />
-                      </ToggleGroupItem>
-                    </ToggleGroup>
-                  </div>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Series ({series.length})
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {seriesView === 'grid' ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {series.map((s) => (
-                        <div
-                          key={s.id}
-                          className="border rounded-lg p-3 hover:bg-muted/50 transition-colors cursor-pointer flex gap-3"
-                          onClick={() => navigate(`/studies/${studyId}/series/${s.id}`)}
-                        >
-                          <SeriesThumbnail instanceId={s.firstInstanceId} />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <ModalityBadge modality={s.modality} />
-                              <span className="text-xs text-muted-foreground">
-                                #{s.seriesNumber}
-                              </span>
-                            </div>
-                            <p className="text-sm font-medium truncate">
-                              {s.seriesDescription || 'No description'}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {s.numberOfInstances} instances
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="overflow-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-12">#</TableHead>
-                            <TableHead>Modality</TableHead>
-                            <TableHead>Description</TableHead>
-                            <TableHead>Instances</TableHead>
-                            <TableHead>Series Instance UID</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {series.map((s) => (
-                            <TableRow
-                              key={s.id}
-                              className="cursor-pointer hover:bg-muted/50 transition-colors"
-                              onClick={() => navigate(`/studies/${studyId}/series/${s.id}`)}
-                            >
-                              <TableCell className="font-medium">{s.seriesNumber}</TableCell>
-                              <TableCell>
-                                <ModalityBadge modality={s.modality} />
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {s.seriesDescription || '—'}
-                              </TableCell>
-                              <TableCell className="text-sm text-muted-foreground">
-                                {s.numberOfInstances}
-                              </TableCell>
-                              <TableCell className="font-mono text-xs text-muted-foreground max-w-[250px]">
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="truncate block">{s.seriesInstanceUID}</span>
-                                  </TooltipTrigger>
-                                  <TooltipContent
-                                    side="top"
-                                    className="max-w-md font-mono text-xs break-all"
-                                  >
-                                    {s.seriesInstanceUID}
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
+                  <SeriesList series={series} studyId={studyId!} />
                 </CardContent>
               </Card>
 
