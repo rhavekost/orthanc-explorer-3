@@ -7,7 +7,7 @@ import { WLPresets } from './WLPresets';
 describe('WLPresets', () => {
   it('fires onApply with chosen preset', async () => {
     const onApply = vi.fn();
-    render(<WLPresets onApply={onApply} defaultModality="CT" />);
+    render(<WLPresets onApply={onApply} />);
     await userEvent.click(screen.getByRole('button', { name: /w\/l/i }));
     // Radix portal renders into document.body — use findByRole to wait for it
     await userEvent.click(await screen.findByRole('menuitem', { name: /ct lung/i }));
@@ -15,7 +15,7 @@ describe('WLPresets', () => {
   });
 
   it('has no axe violations', async () => {
-    const { container } = render(<WLPresets onApply={vi.fn()} defaultModality="CT" />);
+    const { container } = render(<WLPresets onApply={vi.fn()} />);
     expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { axe } from 'jest-axe';
 import { ShortcutLegend } from './ShortcutLegend';
 
 describe('ShortcutLegend', () => {
@@ -23,11 +24,17 @@ describe('ShortcutLegend', () => {
     const dl = container.ownerDocument.querySelector('dl');
     expect(dl).toBeInTheDocument();
     const dts = container.ownerDocument.querySelectorAll('dt');
-    expect(dts.length).toBeGreaterThanOrEqual(4);
+    expect(dts.length).toBeGreaterThanOrEqual(5);
   });
 
   it('does not render dialog content when closed', () => {
     render(<ShortcutLegend open={false} onOpenChange={vi.fn()} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('has no axe violations', async () => {
+    // Radix Dialog renders into a portal on document.body — scan there
+    render(<ShortcutLegend open={true} onOpenChange={vi.fn()} />);
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 });
