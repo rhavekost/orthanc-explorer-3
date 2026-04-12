@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
+import { vi, beforeEach, afterEach } from 'vitest';
 
 // TanStack Virtual measures element dimensions to determine visible rows.
 // jsdom always reports 0 for element sizing, so the virtualizer renders no
@@ -19,17 +19,31 @@ Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
   },
 });
 
-vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
-  width: 1024,
-  height: 800,
-  top: 0,
-  left: 0,
-  right: 1024,
-  bottom: 800,
-  x: 0,
-  y: 0,
-  toJSON: () => ({}),
-} as DOMRect);
+// getBoundingClientRect spy is registered per-test so it can be properly
+// restored via afterEach, making the spy restoreable without leaking across
+// test files.
+let getBoundingClientRectSpy: ReturnType<typeof vi.spyOn> | null = null;
+
+beforeEach(() => {
+  getBoundingClientRectSpy = vi
+    .spyOn(Element.prototype, 'getBoundingClientRect')
+    .mockReturnValue({
+      width: 1024,
+      height: 800,
+      top: 0,
+      left: 0,
+      right: 1024,
+      bottom: 800,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+});
+
+afterEach(() => {
+  getBoundingClientRectSpy?.mockRestore();
+  getBoundingClientRectSpy = null;
+});
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
