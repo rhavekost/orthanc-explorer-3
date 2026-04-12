@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 export interface ViewerShortcutHandlers {
   next: () => void;
@@ -10,6 +10,11 @@ export interface ViewerShortcutHandlers {
 }
 
 export function useViewerShortcuts(h: ViewerShortcutHandlers) {
+  const hRef = useRef(h);
+  useEffect(() => {
+    hRef.current = h;
+  }); // sync ref every render (no dep array = always runs)
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
@@ -18,15 +23,15 @@ export function useViewerShortcuts(h: ViewerShortcutHandlers) {
         (e.target instanceof HTMLElement && e.target.isContentEditable)
       ) return;
       switch (e.key) {
-        case "ArrowLeft":  h.prev(); break;
-        case "ArrowRight": h.next(); break;
-        case " ":          e.preventDefault(); h.togglePlay(); break;
-        case "r":          h.reset(); break;
-        case "i":          h.invert(); break;
-        case "?":          h.showLegend(); break;
+        case "ArrowLeft":  hRef.current.prev(); break;
+        case "ArrowRight": hRef.current.next(); break;
+        case " ":          e.preventDefault(); hRef.current.togglePlay(); break;
+        case "r":          hRef.current.reset(); break;
+        case "i":          hRef.current.invert(); break;
+        case "?":          hRef.current.showLegend(); break;
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [h]);
+  }, []); // listener registered once
 }
