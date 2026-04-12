@@ -44,7 +44,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useStudies } from '@/features/studies/hooks/use-studies';
 import { Study, StudyFilters } from '@/shared/types';
-import { ModalityBadge, formatPatientName } from '@/shared/components/ModalityBadge';
+import { ModalityBadge } from '@/shared/components/ModalityBadge';
+import { formatPatientName } from '@/shared/utils/format';
 import SendStudyDialog from '@/features/studies/components/SendStudyDialog';
 
 const MODALITY_OPTIONS = ['CT', 'MR', 'US', 'CR', 'DX', 'PT', 'NM'];

@@ -6,12 +6,42 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useInstance, useStudy, useSeries, useInstancePreview, useInstanceTransferSyntax } from '@/features/studies/hooks/use-studies';
-import { formatDiskSize, formatPatientName } from '@/shared/components/ModalityBadge';
+import {
+  useInstance,
+  useStudy,
+  useSeries,
+  useInstancePreview,
+  useInstanceTransferSyntax,
+} from '@/features/studies/hooks/use-studies';
+import { formatDiskSize, formatPatientName } from '@/shared/utils/format';
 import SendStudyDialog from '@/features/studies/components/SendStudyDialog';
 import { useTabLabel } from '@/shared/hooks/use-tab-label';
 import { AnonymizeDialog } from '@/features/studies/components/AnonymizeDialog';
@@ -19,29 +49,29 @@ import { useAuditLog } from '@/features/audit/hooks/use-audit-log';
 import type { DicomTag } from '@/shared/types';
 
 const SOP_CLASS_NAMES: Record<string, string> = {
-  '1.2.840.10008.5.1.4.1.1.2':     'CT Image Storage',
-  '1.2.840.10008.5.1.4.1.1.4':     'MR Image Storage',
-  '1.2.840.10008.5.1.4.1.1.128':   'PET Image Storage',
-  '1.2.840.10008.5.1.4.1.1.7':     'Secondary Capture',
-  '1.2.840.10008.5.1.4.1.1.6.1':   'Ultrasound Image Storage',
-  '1.2.840.10008.5.1.4.1.1.1':     'Digital X-Ray (Presentation)',
-  '1.2.840.10008.5.1.4.1.1.1.1':   'Digital Mammography (Presentation)',
+  '1.2.840.10008.5.1.4.1.1.2': 'CT Image Storage',
+  '1.2.840.10008.5.1.4.1.1.4': 'MR Image Storage',
+  '1.2.840.10008.5.1.4.1.1.128': 'PET Image Storage',
+  '1.2.840.10008.5.1.4.1.1.7': 'Secondary Capture',
+  '1.2.840.10008.5.1.4.1.1.6.1': 'Ultrasound Image Storage',
+  '1.2.840.10008.5.1.4.1.1.1': 'Digital X-Ray (Presentation)',
+  '1.2.840.10008.5.1.4.1.1.1.1': 'Digital Mammography (Presentation)',
   '1.2.840.10008.5.1.4.1.1.481.1': 'RT Image Storage',
   '1.2.840.10008.5.1.4.1.1.481.3': 'RT Structure Set Storage',
-  '1.2.840.10008.5.1.4.1.1.66.4':  'Segmentation Storage',
+  '1.2.840.10008.5.1.4.1.1.66.4': 'Segmentation Storage',
 };
 
 const TRANSFER_SYNTAX_NAMES: Record<string, string> = {
-  '1.2.840.10008.1.2':     'Implicit VR Little Endian',
-  '1.2.840.10008.1.2.1':   'Explicit VR Little Endian',
-  '1.2.840.10008.1.2.2':   'Explicit VR Big Endian',
+  '1.2.840.10008.1.2': 'Implicit VR Little Endian',
+  '1.2.840.10008.1.2.1': 'Explicit VR Little Endian',
+  '1.2.840.10008.1.2.2': 'Explicit VR Big Endian',
   '1.2.840.10008.1.2.4.50': 'JPEG Baseline',
   '1.2.840.10008.1.2.4.51': 'JPEG Extended',
   '1.2.840.10008.1.2.4.57': 'JPEG Lossless',
   '1.2.840.10008.1.2.4.70': 'JPEG Lossless SV1',
   '1.2.840.10008.1.2.4.90': 'JPEG 2000 Lossless',
   '1.2.840.10008.1.2.4.91': 'JPEG 2000',
-  '1.2.840.10008.1.2.5':    'RLE Lossless',
+  '1.2.840.10008.1.2.5': 'RLE Lossless',
 };
 
 function tagValue(tags: DicomTag[], name: string): string | undefined {
@@ -62,7 +92,8 @@ function formatDicomTime(raw?: string): string {
 function formatPixelSpacing(raw?: string): string {
   if (!raw) return '—';
   const parts = raw.split('\\');
-  if (parts.length === 2) return `${parseFloat(parts[0]).toFixed(3)} × ${parseFloat(parts[1]).toFixed(3)} mm`;
+  if (parts.length === 2)
+    return `${parseFloat(parts[0]).toFixed(3)} × ${parseFloat(parts[1]).toFixed(3)} mm`;
   return raw;
 }
 
@@ -87,7 +118,12 @@ export default function InstanceDetailPage() {
     () => (previewBlob ? URL.createObjectURL(previewBlob) : null),
     [previewBlob],
   );
-  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  useEffect(
+    () => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
 
   useTabLabel(study ? formatPatientName(study.patientName) : undefined);
 
@@ -104,18 +140,18 @@ export default function InstanceDetailPage() {
   }, [instance, tagSearch]);
 
   // Fields extracted from the full tag set
-  const sopClassUID    = instance ? tagValue(instance.tags, 'SOPClassUID') : undefined;
-  const rows           = instance ? tagValue(instance.tags, 'Rows') : undefined;
-  const cols           = instance ? tagValue(instance.tags, 'Columns') : undefined;
-  const pixelSpacing   = instance ? tagValue(instance.tags, 'PixelSpacing') : undefined;
+  const sopClassUID = instance ? tagValue(instance.tags, 'SOPClassUID') : undefined;
+  const rows = instance ? tagValue(instance.tags, 'Rows') : undefined;
+  const cols = instance ? tagValue(instance.tags, 'Columns') : undefined;
+  const pixelSpacing = instance ? tagValue(instance.tags, 'PixelSpacing') : undefined;
   const sliceThickness = instance ? tagValue(instance.tags, 'SliceThickness') : undefined;
-  const sliceLocation  = instance ? tagValue(instance.tags, 'SliceLocation') : undefined;
-  const windowCenter   = instance ? tagValue(instance.tags, 'WindowCenter') : undefined;
-  const windowWidth    = instance ? tagValue(instance.tags, 'WindowWidth') : undefined;
-  const bitsAlloc      = instance ? tagValue(instance.tags, 'BitsAllocated') : undefined;
-  const bitsStored     = instance ? tagValue(instance.tags, 'BitsStored') : undefined;
-  const acqDate        = instance ? tagValue(instance.tags, 'AcquisitionDate') : undefined;
-  const acqTime        = instance ? tagValue(instance.tags, 'AcquisitionTime') : undefined;
+  const sliceLocation = instance ? tagValue(instance.tags, 'SliceLocation') : undefined;
+  const windowCenter = instance ? tagValue(instance.tags, 'WindowCenter') : undefined;
+  const windowWidth = instance ? tagValue(instance.tags, 'WindowWidth') : undefined;
+  const bitsAlloc = instance ? tagValue(instance.tags, 'BitsAllocated') : undefined;
+  const bitsStored = instance ? tagValue(instance.tags, 'BitsStored') : undefined;
+  const acqDate = instance ? tagValue(instance.tags, 'AcquisitionDate') : undefined;
+  const acqTime = instance ? tagValue(instance.tags, 'AcquisitionTime') : undefined;
 
   if (isLoading) {
     return (
@@ -148,17 +184,37 @@ export default function InstanceDetailPage() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); navigate('/studies'); }}>Studies</BreadcrumbLink>
+              <BreadcrumbLink
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/studies');
+                }}
+              >
+                Studies
+              </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); navigate(`/studies/${studyId}`); }}>
+              <BreadcrumbLink
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(`/studies/${studyId}`);
+                }}
+              >
                 {study ? formatPatientName(study.patientName) : studyId}
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); navigate(`/studies/${studyId}/series/${seriesId}`); }}>
+              <BreadcrumbLink
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(`/studies/${studyId}/series/${seriesId}`);
+                }}
+              >
                 Series #{seriesData?.seriesNumber ?? '…'}
               </BreadcrumbLink>
             </BreadcrumbItem>
@@ -169,34 +225,103 @@ export default function InstanceDetailPage() {
           </BreadcrumbList>
         </Breadcrumb>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" size="sm" className="gap-1.5"><Eye className="h-3.5 w-3.5" /> Viewer</Button>
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <Eye className="h-3.5 w-3.5" /> Viewer
+          </Button>
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => audit({ action: 'download', title: 'Instance downloaded', resource: `Instance #${instance.instanceNumber}`, description: 'Downloaded instance as DICOM Part 10 file' })}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() =>
+                    audit({
+                      action: 'download',
+                      title: 'Instance downloaded',
+                      resource: `Instance #${instance.instanceNumber}`,
+                      description: 'Downloaded instance as DICOM Part 10 file',
+                    })
+                  }
+                >
                   <Download className="h-3.5 w-3.5" /> Download
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Download as DICOM Part 10 file</TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { setSendOpen(true); audit({ action: 'send', title: 'Instance send initiated', resource: `Instance #${instance.instanceNumber}` }); }}><Send className="h-3.5 w-3.5" /> Send</Button>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => audit({ action: 'modify', title: 'Instance modify initiated', resource: `Instance #${instance.instanceNumber}` })}><Pencil className="h-3.5 w-3.5" /> Modify</Button>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => { setAnonOpen(true); audit({ action: 'anonymize', title: 'Instance anonymize initiated', resource: `Instance #${instance.instanceNumber}` }); }}><Shield className="h-3.5 w-3.5" /> Anonymize</Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => {
+              setSendOpen(true);
+              audit({
+                action: 'send',
+                title: 'Instance send initiated',
+                resource: `Instance #${instance.instanceNumber}`,
+              });
+            }}
+          >
+            <Send className="h-3.5 w-3.5" /> Send
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() =>
+              audit({
+                action: 'modify',
+                title: 'Instance modify initiated',
+                resource: `Instance #${instance.instanceNumber}`,
+              })
+            }
+          >
+            <Pencil className="h-3.5 w-3.5" /> Modify
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => {
+              setAnonOpen(true);
+              audit({
+                action: 'anonymize',
+                title: 'Instance anonymize initiated',
+                resource: `Instance #${instance.instanceNumber}`,
+              });
+            }}
+          >
+            <Shield className="h-3.5 w-3.5" /> Anonymize
+          </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 text-destructive"><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
+              <Button variant="outline" size="sm" className="gap-1.5 text-destructive">
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete Instance</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete Instance #{instance.instanceNumber} ({formatDiskSize(instance.fileSize)}). This action cannot be undone.
+                  This will permanently delete Instance #{instance.instanceNumber} (
+                  {formatDiskSize(instance.fileSize)}). This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => audit({ action: 'delete', title: 'Instance deleted', severity: 'warning', resource: `Instance #${instance.instanceNumber}`, description: `Deleted instance (${formatDiskSize(instance.fileSize)})` })}>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() =>
+                    audit({
+                      action: 'delete',
+                      title: 'Instance deleted',
+                      severity: 'warning',
+                      resource: `Instance #${instance.instanceNumber}`,
+                      description: `Deleted instance (${formatDiskSize(instance.fileSize)})`,
+                    })
+                  }
+                >
                   Delete Permanently
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -210,7 +335,9 @@ export default function InstanceDetailPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Instance Info</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Instance Info
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
               <div className="grid grid-cols-2 gap-y-2">
@@ -227,7 +354,9 @@ export default function InstanceDetailPage() {
                 {transferSyntax && (
                   <>
                     <span className="text-muted-foreground">Transfer Syntax</span>
-                    <span title={transferSyntax}>{TRANSFER_SYNTAX_NAMES[transferSyntax] ?? transferSyntax}</span>
+                    <span title={transferSyntax}>
+                      {TRANSFER_SYNTAX_NAMES[transferSyntax] ?? transferSyntax}
+                    </span>
                   </>
                 )}
               </div>
@@ -240,7 +369,9 @@ export default function InstanceDetailPage() {
                       {rows && cols && (
                         <>
                           <span className="text-muted-foreground">Dimensions</span>
-                          <span>{rows} × {cols} px</span>
+                          <span>
+                            {rows} × {cols} px
+                          </span>
                         </>
                       )}
                       {pixelSpacing && (
@@ -273,13 +404,17 @@ export default function InstanceDetailPage() {
                     {windowCenter && windowWidth && (
                       <>
                         <span className="text-muted-foreground">Window C/W</span>
-                        <span>{windowCenter} / {windowWidth}</span>
+                        <span>
+                          {windowCenter} / {windowWidth}
+                        </span>
                       </>
                     )}
                     {bitsAlloc && bitsStored && (
                       <>
                         <span className="text-muted-foreground">Bits</span>
-                        <span>{bitsStored} stored / {bitsAlloc} alloc</span>
+                        <span>
+                          {bitsStored} stored / {bitsAlloc} alloc
+                        </span>
                       </>
                     )}
                   </div>
@@ -310,7 +445,9 @@ export default function InstanceDetailPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Identifiers</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Identifiers
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div>
@@ -356,7 +493,9 @@ export default function InstanceDetailPage() {
               <div className="flex items-center justify-between gap-3">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   DICOM Tags
-                  <Badge variant="secondary" className="ml-2">{instance.tags.length}</Badge>
+                  <Badge variant="secondary" className="ml-2">
+                    {instance.tags.length}
+                  </Badge>
                 </CardTitle>
                 <div className="relative w-64">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -413,11 +552,13 @@ export default function InstanceDetailPage() {
       <SendStudyDialog
         open={sendOpen}
         onOpenChange={setSendOpen}
-        studies={[{
-          id: instance.id,
-          patientName: `Instance #${instance.instanceNumber}`,
-          studyDescription: formatDiskSize(instance.fileSize),
-        }]}
+        studies={[
+          {
+            id: instance.id,
+            patientName: `Instance #${instance.instanceNumber}`,
+            studyDescription: formatDiskSize(instance.fileSize),
+          },
+        ]}
       />
       <AnonymizeDialog
         open={anonOpen}

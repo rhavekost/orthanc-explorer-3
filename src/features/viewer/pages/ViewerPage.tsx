@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Separator } from '@/components/ui/separator';
 import { X, RotateCcw, ZoomIn, Contrast } from 'lucide-react';
 import { useStudy, useStudySeries } from '@/features/studies/hooks/use-studies';
-import { formatPatientName } from '@/shared/components/ModalityBadge';
+import { formatPatientName } from '@/shared/utils/format';
 import { SeriesPanel, type SeriesItem } from '@/features/viewer/components/SeriesPanel';
 import {
   CornerstoneMultiViewport,
@@ -27,9 +27,7 @@ export default function ViewerPage() {
   const [activeTool, setActiveToolState] = useState<ViewerTool>('windowing');
 
   // 4 slots max; null = empty
-  const [slotSeries, setSlotSeries] = useState<Array<SeriesInfo | null>>([
-    null, null, null, null,
-  ]);
+  const [slotSeries, setSlotSeries] = useState<Array<SeriesInfo | null>>([null, null, null, null]);
 
   const { setActiveTool } = useViewerTools();
 
@@ -93,7 +91,9 @@ export default function ViewerPage() {
               <Contrast className="h-3.5 w-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">Window / Level</TooltipContent>
+          <TooltipContent side="bottom" className="text-xs">
+            Window / Level
+          </TooltipContent>
         </Tooltip>
 
         <Tooltip>
@@ -105,14 +105,25 @@ export default function ViewerPage() {
               onClick={() => handleToolChange('pan')}
             >
               {/* Move icon using SVG */}
-              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polyline points="5 9 2 12 5 15" /><polyline points="9 5 12 2 15 5" />
-                <polyline points="15 19 12 22 9 19" /><polyline points="19 9 22 12 19 15" />
-                <line x1="2" y1="12" x2="22" y2="12" /><line x1="12" y1="2" x2="12" y2="22" />
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <polyline points="5 9 2 12 5 15" />
+                <polyline points="9 5 12 2 15 5" />
+                <polyline points="15 19 12 22 9 19" />
+                <polyline points="19 9 22 12 19 15" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <line x1="12" y1="2" x2="12" y2="22" />
               </svg>
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">Pan</TooltipContent>
+          <TooltipContent side="bottom" className="text-xs">
+            Pan
+          </TooltipContent>
         </Tooltip>
 
         <Tooltip>
@@ -126,7 +137,9 @@ export default function ViewerPage() {
               <ZoomIn className="h-3.5 w-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">Zoom</TooltipContent>
+          <TooltipContent side="bottom" className="text-xs">
+            Zoom
+          </TooltipContent>
         </Tooltip>
 
         <Tooltip>
@@ -140,7 +153,9 @@ export default function ViewerPage() {
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">Reset view</TooltipContent>
+          <TooltipContent side="bottom" className="text-xs">
+            Reset view
+          </TooltipContent>
         </Tooltip>
 
         <Separator orientation="vertical" className="h-4 bg-white/20 mx-1" />
@@ -157,7 +172,9 @@ export default function ViewerPage() {
                 {l}
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="bottom" className="text-xs">{l} layout</TooltipContent>
+            <TooltipContent side="bottom" className="text-xs">
+              {l} layout
+            </TooltipContent>
           </Tooltip>
         ))}
       </div>

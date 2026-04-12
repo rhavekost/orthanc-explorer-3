@@ -32,7 +32,11 @@ export function MetadataCard({ title, fields, actions, className }: MetadataCard
               <dt className="text-muted-foreground">{f.label}</dt>
               <dd
                 className={cn('truncate', f.mono && 'font-mono text-xs')}
-                title={f.value == null ? undefined : String(f.value)}
+                title={
+                  typeof f.value === 'string' || typeof f.value === 'number'
+                    ? String(f.value)
+                    : undefined
+                }
               >
                 {f.value ?? '—'}
               </dd>

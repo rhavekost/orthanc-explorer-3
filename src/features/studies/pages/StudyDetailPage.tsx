@@ -59,7 +59,7 @@ import {
   useInstancePreview,
   useStudySharedTags,
 } from '@/features/studies/hooks/use-studies';
-import { formatPatientName, formatDiskSize } from '@/shared/components/ModalityBadge';
+import { formatPatientName, formatDiskSize } from '@/shared/utils/format';
 import { MetadataCard } from '@/components/domain/MetadataCard';
 import { ModalityBadge } from '@/components/domain/ModalityBadge';
 import SendStudyDialog from '@/features/studies/components/SendStudyDialog';

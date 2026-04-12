@@ -54,11 +54,8 @@ import {
   useSeriesSharedTags,
 } from '@/features/studies/hooks/use-studies';
 import DicomTagBrowser from '@/features/studies/components/DicomTagBrowser';
-import {
-  ModalityBadge,
-  formatDiskSize,
-  formatPatientName,
-} from '@/shared/components/ModalityBadge';
+import { ModalityBadge } from '@/shared/components/ModalityBadge';
+import { formatDiskSize, formatPatientName } from '@/shared/utils/format';
 import SendStudyDialog from '@/features/studies/components/SendStudyDialog';
 import { useTabLabel } from '@/shared/hooks/use-tab-label';
 import { AnonymizeDialog } from '@/features/studies/components/AnonymizeDialog';
