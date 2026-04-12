@@ -1,6 +1,16 @@
 import '@testing-library/jest-dom';
 import { vi, beforeEach, afterEach } from 'vitest';
 
+// Radix UI primitives (Slider, etc.) use ResizeObserver internally.
+// jsdom doesn't implement it, so provide a no-op stub.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 // TanStack Virtual measures element dimensions to determine visible rows.
 // jsdom always reports 0 for element sizing, so the virtualizer renders no
 // rows at all. Mock the relevant properties so every element appears to be
@@ -25,19 +35,17 @@ Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
 let getBoundingClientRectSpy: ReturnType<typeof vi.spyOn> | null = null;
 
 beforeEach(() => {
-  getBoundingClientRectSpy = vi
-    .spyOn(Element.prototype, 'getBoundingClientRect')
-    .mockReturnValue({
-      width: 1024,
-      height: 800,
-      top: 0,
-      left: 0,
-      right: 1024,
-      bottom: 800,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    } as DOMRect);
+  getBoundingClientRectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+    width: 1024,
+    height: 800,
+    top: 0,
+    left: 0,
+    right: 1024,
+    bottom: 800,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  } as DOMRect);
 });
 
 afterEach(() => {
