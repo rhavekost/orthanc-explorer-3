@@ -1,5 +1,6 @@
-import { Button } from "@/components/ui/button";
-import { Eye, Copy } from "lucide-react";
+import { Button } from '@/components/ui/button';
+import { Eye, Copy } from 'lucide-react';
+import { logger } from '@/lib/logger';
 
 interface QuickActionsProps {
   studyUid: string;
@@ -8,7 +9,15 @@ interface QuickActionsProps {
 }
 
 export function QuickActions({ studyUid, onOpenViewer, className }: QuickActionsProps) {
-  const onCopy = () => navigator.clipboard.writeText(studyUid);
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(studyUid);
+    } catch (err) {
+      logger.error('clipboard.writeText failed', {
+        errorCode: err instanceof Error ? err.name : 'unknown',
+      });
+    }
+  };
   return (
     <div className={className}>
       <Button
