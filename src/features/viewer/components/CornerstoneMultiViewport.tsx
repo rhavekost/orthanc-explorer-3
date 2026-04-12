@@ -38,6 +38,14 @@ interface CornerstoneMultiViewportProps {
   activeSlot: number;
   onSlotActivate: (index: number) => void;
   onSeriesDrop: (slotIndex: number, series: SeriesItem) => void;
+  /** Controlled frame index forwarded to the active slot's viewport. */
+  activeFrameIndex?: number;
+  /** Reports total frame count for the active slot (so the parent can drive TimelineScrubber). */
+  onActiveFrameCountChange?: (total: number) => void;
+  /** Reports current frame index for the active slot. */
+  onActiveFrameChange?: (index: number) => void;
+  /** W/L preset override applied to the active slot's viewport. */
+  voiOverride?: { ww: number; wc: number };
 }
 
 export function CornerstoneMultiViewport({
@@ -46,6 +54,10 @@ export function CornerstoneMultiViewport({
   activeSlot,
   onSlotActivate,
   onSeriesDrop,
+  activeFrameIndex,
+  onActiveFrameCountChange,
+  onActiveFrameChange,
+  voiOverride,
 }: CornerstoneMultiViewportProps) {
   const [toolGroupReady, setToolGroupReady] = useState(false);
   const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
@@ -133,6 +145,10 @@ export function CornerstoneMultiViewport({
               toolGroupId={VIEWER_TOOL_GROUP_ID}
               isActive={i === activeSlot}
               className="w-full h-full"
+              frameIndex={i === activeSlot ? activeFrameIndex : undefined}
+              onFrameCountChange={i === activeSlot ? onActiveFrameCountChange : undefined}
+              onFrameChange={i === activeSlot ? onActiveFrameChange : undefined}
+              voiOverride={i === activeSlot ? voiOverride : undefined}
             />
           )}
         </div>

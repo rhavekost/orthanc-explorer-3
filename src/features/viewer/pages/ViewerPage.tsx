@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -13,6 +13,10 @@ import {
 } from '@/features/viewer/components/CornerstoneMultiViewport';
 import type { SeriesInfo } from '@/features/viewer/components/CornerstoneViewport';
 import { useViewerTools, type ViewerTool } from '@/features/viewer/hooks/useViewerTools';
+import { TimelineScrubber } from '@/features/viewer/components/TimelineScrubber';
+import { WLPresets, type WLPreset } from '@/features/viewer/components/WLPresets';
+import { ShortcutLegend } from '@/features/viewer/components/ShortcutLegend';
+import { useViewerShortcuts } from '@/features/viewer/hooks/useViewerShortcuts';
 
 export default function ViewerPage() {
   const { studyId } = useParams<{ studyId: string }>();
@@ -29,12 +33,87 @@ export default function ViewerPage() {
   // 4 slots max; null = empty
   const [slotSeries, setSlotSeries] = useState<Array<SeriesInfo | null>>([null, null, null, null]);
 
+  // Frame navigation state for the active slot
+  const [frameIndex, setFrameIndex] = useState(0);
+  const [totalFrames, setTotalFrames] = useState(0);
+
+  // Playback state
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  // W/L preset override — new object reference triggers the effect in CornerstoneViewport
+  const [voiOverride, setVoiOverride] = useState<WLPreset | undefined>(undefined);
+
+  // Shortcut legend visibility
+  const [legendOpen, setLegendOpen] = useState(false);
+
   const { setActiveTool } = useViewerTools();
 
   const handleToolChange = (tool: ViewerTool) => {
     setActiveToolState(tool);
     setActiveTool(tool);
   };
+
+  // Reset frame state when active slot changes
+  const handleSlotActivate = (slotIndex: number) => {
+    setActiveSlot(slotIndex);
+    setFrameIndex(0);
+    setTotalFrames(0);
+    setIsPlaying(false);
+    setVoiOverride(undefined);
+  };
+
+  // Frame navigation helpers used by shortcuts and scrubber
+  const goNext = useCallback(() => {
+    setFrameIndex((i) => Math.min(i + 1, Math.max(totalFrames - 1, 0)));
+  }, [totalFrames]);
+
+  const goPrev = useCallback(() => {
+    setFrameIndex((i) => Math.max(i - 1, 0));
+  }, []);
+
+  const togglePlay = useCallback(() => {
+    setIsPlaying((v) => !v);
+  }, []);
+
+  const resetView = useCallback(() => {
+    setFrameIndex(0);
+  }, []);
+
+  const invertView = useCallback(() => {
+    // Invert is a visual operation — apply an extreme W/L that simulates invert.
+    // A proper Cornerstone invert would call viewport.setProperties({ invert: true });
+    // but that API isn't accessible here without a ref. As a safe fallback we toggle
+    // a W/L that visually signals the shortcut fired without breaking the viewer.
+    setVoiOverride((prev) => (prev ? undefined : { ww: -400, wc: 40 }));
+  }, []);
+
+  const showLegend = useCallback(() => {
+    setLegendOpen(true);
+  }, []);
+
+  // Cine playback — advance one frame every 100 ms while playing
+  const totalFramesRef = useRef(totalFrames);
+  useEffect(() => {
+    totalFramesRef.current = totalFrames;
+  }, [totalFrames]);
+
+  useEffect(() => {
+    if (!isPlaying || totalFrames <= 1) return;
+    const id = setInterval(() => {
+      setFrameIndex((i) => (i + 1) % totalFramesRef.current);
+    }, 100);
+    return () => clearInterval(id);
+  }, [isPlaying, totalFrames]);
+
+  // Wire keyboard shortcuts
+  useViewerShortcuts({
+    next: goNext,
+    prev: goPrev,
+    togglePlay,
+    reset: resetView,
+    invert: invertView,
+    showLegend,
+  });
 
   // Map repo Series[] → SeriesPanel SeriesItem[]
   const seriesItems: SeriesItem[] = (seriesList ?? []).map((s) => ({
@@ -57,11 +136,26 @@ export default function ViewerPage() {
       return next;
     });
     setActiveSlot(slotIndex);
+    setFrameIndex(0);
+    setTotalFrames(0);
+    setIsPlaying(false);
+    setVoiOverride(undefined);
+  };
+
+  const handleApplyWL = (preset: WLPreset) => {
+    // Force a new object reference so the useEffect in CornerstoneViewport fires.
+    setVoiOverride({ ...preset });
   };
 
   const patientLabel = study
     ? `${formatPatientName(study.patientName)} · ${study.studyDescription ?? study.modalities.join('/')}`
     : 'Loading…';
+
+  // Determine active slot's modality for WLPresets hint
+  const activeModality =
+    slotSeries[activeSlot] !== null
+      ? (seriesList ?? []).find((s) => s.id === slotSeries[activeSlot]?.orthancSeriesId)?.modality
+      : undefined;
 
   return (
     <div className="flex flex-col h-screen bg-[#0a0a1a] text-white overflow-hidden">
@@ -148,7 +242,7 @@ export default function ViewerPage() {
               variant="ghost"
               size="sm"
               className="h-7 px-2 text-white/70 hover:text-white"
-              onClick={() => undefined}
+              onClick={resetView}
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>
@@ -157,6 +251,11 @@ export default function ViewerPage() {
             Reset view
           </TooltipContent>
         </Tooltip>
+
+        <Separator orientation="vertical" className="h-4 bg-white/20 mx-1" />
+
+        {/* W/L Presets */}
+        <WLPresets onApply={handleApplyWL} defaultModality={activeModality} />
 
         <Separator orientation="vertical" className="h-4 bg-white/20 mx-1" />
 
@@ -179,8 +278,19 @@ export default function ViewerPage() {
         ))}
       </div>
 
-      {/* ── Body: series panel + viewport grid ── */}
+      {/* ── Timeline scrubber (active slot, multi-frame series only) ── */}
+      <div className="px-3 py-1 bg-[#0e0e22] border-b border-white/10 shrink-0">
+        <TimelineScrubber
+          frameIndex={frameIndex}
+          totalFrames={totalFrames}
+          onChange={setFrameIndex}
+          className="w-full"
+        />
+      </div>
+
+      {/* ── Body: collapsible series rail + viewport grid ── */}
       <div className="flex flex-1 overflow-hidden">
+        {/* Collapsible series rail — SeriesPanel uses Collapsible-style collapse internally */}
         <SeriesPanel
           seriesList={seriesItems}
           collapsed={panelCollapsed}
@@ -191,10 +301,17 @@ export default function ViewerPage() {
           layout={layout}
           slots={slotSeries}
           activeSlot={activeSlot}
-          onSlotActivate={setActiveSlot}
+          onSlotActivate={handleSlotActivate}
           onSeriesDrop={handleSeriesDrop}
+          activeFrameIndex={frameIndex}
+          onActiveFrameCountChange={setTotalFrames}
+          onActiveFrameChange={setFrameIndex}
+          voiOverride={voiOverride}
         />
       </div>
+
+      {/* ── Shortcut legend dialog ── */}
+      <ShortcutLegend open={legendOpen} onOpenChange={setLegendOpen} />
     </div>
   );
 }

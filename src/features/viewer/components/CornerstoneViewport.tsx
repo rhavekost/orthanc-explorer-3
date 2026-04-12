@@ -21,6 +21,20 @@ export interface CornerstoneViewportProps {
   toolGroupId: string;
   isActive?: boolean;
   className?: string;
+  /**
+   * Controlled frame index (0-based). When provided the parent drives slice navigation.
+   * The internal slider is hidden in favour of the external TimelineScrubber.
+   */
+  frameIndex?: number;
+  /** Called whenever the total frame count changes (e.g. after a new series loads). */
+  onFrameCountChange?: (total: number) => void;
+  /** Called when the active frame changes (user scrolls or slider moves). */
+  onFrameChange?: (index: number) => void;
+  /**
+   * Apply a W/L override externally (e.g. from WLPresets).
+   * A new object reference triggers the effect; voiRange = { lower: wc−ww/2, upper: wc+ww/2 }.
+   */
+  voiOverride?: { ww: number; wc: number };
 }
 
 /**
@@ -35,6 +49,10 @@ export function CornerstoneViewport({
   toolGroupId,
   isActive = false,
   className,
+  frameIndex: controlledFrameIndex,
+  onFrameCountChange,
+  onFrameChange,
+  voiOverride,
 }: CornerstoneViewportProps) {
   const divRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RenderingEngine | null>(null);
@@ -46,7 +64,7 @@ export function CornerstoneViewport({
 
   // Empty string disables the query — useSeriesInstances must guard against ''
   const { data: instances, isLoading: instancesLoading } = useSeriesInstances(
-    seriesInfo?.orthancSeriesId ?? ''
+    seriesInfo?.orthancSeriesId ?? '',
   );
 
   // Memoize imageIds — avoids join(',') hack in dep array and prevents spurious stack reloads
@@ -59,7 +77,7 @@ export function CornerstoneViewport({
           studyUID: seriesInfo.studyInstanceUID,
           seriesUID: seriesInfo.seriesInstanceUID,
           instanceUID: inst.sopInstanceUID,
-        })
+        }),
       );
   }, [instances, seriesInfo]);
 
@@ -102,7 +120,9 @@ export function CornerstoneViewport({
     const el = divRef.current;
     const onNewImage = (evt: Event) => {
       const idx = (evt as CustomEvent).detail?.imageIdIndex;
-      if (typeof idx === 'number') setCurrentSlice(idx);
+      if (typeof idx === 'number') {
+        setCurrentSlice(idx);
+      }
     };
     el?.addEventListener(Events.STACK_NEW_IMAGE, onNewImage);
 
@@ -127,6 +147,41 @@ export function CornerstoneViewport({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toolGroupId]);
+
+  // Report total frame count to parent whenever imageIds list changes.
+  useEffect(() => {
+    onFrameCountChange?.(imageIds.length);
+  }, [imageIds.length, onFrameCountChange]);
+
+  // Forward internal slice changes to parent when no controlled frame is provided.
+  // When controlled, the parent is the single source of truth.
+  useEffect(() => {
+    onFrameChange?.(currentSlice);
+  }, [currentSlice, onFrameChange]);
+
+  // Seek to the controlled frame index when the parent drives navigation.
+  useEffect(() => {
+    if (controlledFrameIndex === undefined || !engineReady || !engineRef.current) return;
+    const vp = engineRef.current.getViewport(viewportIdRef.current);
+    if (vp && vp.type === ViewportType.STACK) {
+      (vp as Types.IStackViewport).setImageIdIndex(controlledFrameIndex);
+      setCurrentSlice(controlledFrameIndex);
+    }
+  }, [controlledFrameIndex, engineReady]);
+
+  // Apply W/L override from external preset selector.
+  // voiOverride is expected to be a new object reference each time a preset is chosen.
+  useEffect(() => {
+    if (!voiOverride || !engineReady || !engineRef.current) return;
+    const vp = engineRef.current.getViewport(viewportIdRef.current);
+    if (vp && vp.type === ViewportType.STACK) {
+      const { ww, wc } = voiOverride;
+      (vp as Types.IStackViewport).setProperties({
+        voiRange: { lower: wc - ww / 2, upper: wc + ww / 2 },
+      });
+      (vp as Types.IStackViewport).render();
+    }
+  }, [voiOverride, engineReady]);
 
   // Load/update stack whenever imageIds change.
   // WADO-RS requires series metadata to be registered in metaDataManager
@@ -155,7 +210,9 @@ export function CornerstoneViewport({
         // resolve imagePixelModule, voiLutModule, etc. before decoding.
         instanceMetaList.forEach((meta) => {
           const sopUIDEntry = meta['00080018'];
-          const sopUID = Array.isArray(sopUIDEntry?.Value) ? (sopUIDEntry.Value[0] as string) : null;
+          const sopUID = Array.isArray(sopUIDEntry?.Value)
+            ? (sopUIDEntry.Value[0] as string)
+            : null;
           if (!sopUID) return;
           const imageId = buildWadorsImageId({
             studyUID: studyInstanceUID,
@@ -165,9 +222,7 @@ export function CornerstoneViewport({
           cornerstoneDICOMImageLoader.wadors.metaDataManager.add(imageId, meta);
         });
       })
-      .then(() =>
-        (vp as Types.IStackViewport).setStack(imageIds, 0)
-      )
+      .then(() => (vp as Types.IStackViewport).setStack(imageIds, 0))
       .then(() => {
         vp.resetCamera();
         (vp as Types.IStackViewport).render();
@@ -221,8 +276,8 @@ export function CornerstoneViewport({
         </div>
       )}
 
-      {/* Slice slider — only shown when a series is loaded */}
-      {totalSlices > 1 && !renderError && (
+      {/* Slice slider — shown only when no external scrubber is controlling frames */}
+      {totalSlices > 1 && !renderError && controlledFrameIndex === undefined && (
         <div className="absolute bottom-0 left-0 right-0 flex items-center gap-2 px-3 py-1 bg-black/50">
           <span className="text-white/60 text-xs tabular-nums w-16 shrink-0">
             {currentSlice + 1} / {totalSlices}
