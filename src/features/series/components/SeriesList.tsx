@@ -11,32 +11,7 @@ import { SeriesThumbnail } from '@/components/domain/SeriesThumbnail';
 import { ModalityBadge } from '@/components/domain/ModalityBadge';
 import { QuickActions } from '@/components/domain/QuickActions';
 import type { Series } from '@/shared/types/dicom';
-
-const STORAGE_KEY_PREFIX = 'series-list-open';
-
-function getStorageKey(studyId: string): string {
-  return `${STORAGE_KEY_PREFIX}:${studyId}`;
-}
-
-function readOpenIds(studyId: string): Set<string> {
-  try {
-    const raw = sessionStorage.getItem(getStorageKey(studyId));
-    if (!raw) return new Set();
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) return new Set(parsed as string[]);
-  } catch {
-    // ignore malformed storage values
-  }
-  return new Set();
-}
-
-function writeOpenIds(studyId: string, ids: Set<string>): void {
-  try {
-    sessionStorage.setItem(getStorageKey(studyId), JSON.stringify([...ids]));
-  } catch {
-    // ignore storage errors (e.g. private browsing quota)
-  }
-}
+import { readOpenIds, writeOpenIds } from './seriesListStorage';
 
 interface SeriesListProps {
   series: Series[];
@@ -64,9 +39,10 @@ export function SeriesList({ series, studyId }: SeriesListProps) {
     [studyId],
   );
 
-  const handleOpenViewer = useCallback(() => {
-    navigate(`/viewer/${studyId}`);
-  }, [navigate, studyId]);
+  // Fix 3: use the uid argument rather than closing over studyId
+  const handleOpenViewer = useCallback((uid: string) => {
+    navigate(`/viewer/${uid}`);
+  }, [navigate]);
 
   return (
     <section role="region" aria-label={`Series (${series.length})`} className="space-y-2">
@@ -76,12 +52,14 @@ export function SeriesList({ series, studyId }: SeriesListProps) {
           <Collapsible key={s.id} open={isOpen} onOpenChange={() => toggle(s.id)}>
             <div className="border rounded-lg overflow-hidden">
               {/* Header row — always visible */}
-              <div className="flex items-center gap-3 p-3 bg-card hover:bg-muted/40 transition-colors">
+              {/* Fix 2: guard transition-colors with motion-reduce */}
+              <div className="flex items-center gap-3 p-3 bg-card hover:bg-muted/40 transition-colors motion-reduce:transition-none">
                 <CollapsibleTrigger asChild>
+                  {/* Fix 1: expand touch target to 44×44px via ::before pseudo-element */}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-6 w-6 p-0 shrink-0"
+                    className="relative h-6 w-6 p-0 shrink-0 before:absolute before:inset-[-10px] before:content-['']"
                     aria-label={`Toggle series ${s.seriesNumber}`}
                   >
                     {isOpen ? (
@@ -115,9 +93,11 @@ export function SeriesList({ series, studyId }: SeriesListProps) {
                 <div className="border-t bg-muted/20 px-4 py-3 flex items-center gap-3 flex-wrap">
                   <QuickActions studyUid={studyId} onOpenViewer={handleOpenViewer} />
 
+                  {/* Fix 5: disambiguate aria-label for screen readers */}
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label={`View details for series ${s.seriesDescription || s.seriesNumber}`}
                     onClick={() => navigate(`/studies/${studyId}/series/${s.id}`)}
                   >
                     View Details
