@@ -3,20 +3,65 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Download, Trash2, Send, Eye, Shield, Pencil, Tag, HardDrive, Layers, Image, LayoutGrid, List, AlertTriangle } from 'lucide-react';
+import {
+  Download,
+  Trash2,
+  Send,
+  Eye,
+  Shield,
+  Pencil,
+  Tag,
+  HardDrive,
+  Layers,
+  Image,
+  LayoutGrid,
+  List,
+  AlertTriangle,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Badge } from '@/components/ui/badge';
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useStudy, useStudySeries, useInstancePreview, useStudySharedTags } from '@/features/studies/hooks/use-studies';
-import { ModalityBadge, formatPatientName, formatDiskSize } from '@/shared/components/ModalityBadge';
+import {
+  useStudy,
+  useStudySeries,
+  useInstancePreview,
+  useStudySharedTags,
+} from '@/features/studies/hooks/use-studies';
+import { formatPatientName, formatDiskSize } from '@/shared/components/ModalityBadge';
+import { MetadataCard } from '@/components/domain/MetadataCard';
+import { ModalityBadge } from '@/components/domain/ModalityBadge';
 import SendStudyDialog from '@/features/studies/components/SendStudyDialog';
 import { useTabLabel } from '@/shared/hooks/use-tab-label';
 import { AnonymizeDialog } from '@/features/studies/components/AnonymizeDialog';
@@ -36,7 +81,12 @@ function SeriesThumbnail({ instanceId }: { instanceId?: string }) {
     () => (previewBlob ? URL.createObjectURL(previewBlob) : null),
     [previewBlob],
   );
-  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  useEffect(
+    () => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
 
   if (isLoading) return <Skeleton className="h-16 w-16 rounded shrink-0" />;
   if (previewUrl) {
@@ -107,7 +157,9 @@ export default function StudyDetailPage() {
     return (
       <div className="p-6 text-center py-20">
         <p className="text-muted-foreground">Study not found</p>
-        <Button variant="outline" className="mt-4" onClick={() => navigate('/studies')}>Back to Studies</Button>
+        <Button variant="outline" className="mt-4" onClick={() => navigate('/studies')}>
+          Back to Studies
+        </Button>
       </div>
     );
   }
@@ -119,7 +171,15 @@ export default function StudyDetailPage() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); navigate('/studies'); }}>{t('studies.title')}</BreadcrumbLink>
+              <BreadcrumbLink
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/studies');
+                }}
+              >
+                {t('studies.title')}
+              </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
@@ -128,7 +188,14 @@ export default function StudyDetailPage() {
           </BreadcrumbList>
         </Breadcrumb>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate(`/viewer/${studyId}`)}><Eye className="h-3.5 w-3.5" /> {t('actions.viewer')}</Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => navigate(`/viewer/${studyId}`)}
+          >
+            <Eye className="h-3.5 w-3.5" /> {t('actions.viewer')}
+          </Button>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -137,7 +204,13 @@ export default function StudyDetailPage() {
                 className="gap-1.5"
                 disabled={downloadMutation.isPending}
                 onClick={() => {
-                  audit({ action: 'download', title: `Study downloaded: ${formatPatientName(study.patientName)}`, resource: study.studyInstanceUID, severity: 'info', metadata: { 'Study ID': studyId!, 'Format': 'DICOM ZIP' } });
+                  audit({
+                    action: 'download',
+                    title: `Study downloaded: ${formatPatientName(study.patientName)}`,
+                    resource: study.studyInstanceUID,
+                    severity: 'info',
+                    metadata: { 'Study ID': studyId!, Format: 'DICOM ZIP' },
+                  });
                   downloadMutation.mutate(studyId!);
                 }}
               >
@@ -146,12 +219,25 @@ export default function StudyDetailPage() {
             </TooltipTrigger>
             <TooltipContent>Download as DICOM ZIP archive</TooltipContent>
           </Tooltip>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setSendOpen(true)}><Send className="h-3.5 w-3.5" /> {t('actions.send')}</Button>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setModifyOpen(true)}><Pencil className="h-3.5 w-3.5" /> {t('actions.modify')}</Button>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setAnonOpen(true)}><Shield className="h-3.5 w-3.5" /> {t('actions.anonymize')}</Button>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setSendOpen(true)}>
+            <Send className="h-3.5 w-3.5" /> {t('actions.send')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => setModifyOpen(true)}
+          >
+            <Pencil className="h-3.5 w-3.5" /> {t('actions.modify')}
+          </Button>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setAnonOpen(true)}>
+            <Shield className="h-3.5 w-3.5" /> {t('actions.anonymize')}
+          </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 text-destructive"><Trash2 className="h-3.5 w-3.5" /> {t('actions.delete')}</Button>
+              <Button variant="outline" size="sm" className="gap-1.5 text-destructive">
+                <Trash2 className="h-3.5 w-3.5" /> {t('actions.delete')}
+              </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -160,7 +246,10 @@ export default function StudyDetailPage() {
                   {t('studies.deleteStudy')}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete <strong>{formatPatientName(study.patientName)}</strong> and all {study.numberOfSeries} series ({study.numberOfInstances} instances). This action cannot be undone.
+                  This will permanently delete{' '}
+                  <strong>{formatPatientName(study.patientName)}</strong> and all{' '}
+                  {study.numberOfSeries} series ({study.numberOfInstances} instances). This action
+                  cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -169,8 +258,25 @@ export default function StudyDetailPage() {
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   disabled={deleteMutation.isPending}
                   onClick={() => {
-                    audit({ action: 'delete', title: `Study deleted: ${formatPatientName(study.patientName)}`, resource: study.studyInstanceUID, severity: 'warning', metadata: { 'Study ID': studyId!, 'Series': String(study.numberOfSeries), 'Instances': String(study.numberOfInstances) } });
-                    deleteMutation.mutate({ ID: studyId!, MainDicomTags: {}, PatientMainDicomTags: {}, ParentPatient: '', Series: [], Type: 'Study' });
+                    audit({
+                      action: 'delete',
+                      title: `Study deleted: ${formatPatientName(study.patientName)}`,
+                      resource: study.studyInstanceUID,
+                      severity: 'warning',
+                      metadata: {
+                        'Study ID': studyId!,
+                        Series: String(study.numberOfSeries),
+                        Instances: String(study.numberOfInstances),
+                      },
+                    });
+                    deleteMutation.mutate({
+                      ID: studyId!,
+                      MainDicomTags: {},
+                      PatientMainDicomTags: {},
+                      ParentPatient: '',
+                      Series: [],
+                      Type: 'Study',
+                    });
                   }}
                 >
                   {t('studies.deletePermanently')}
@@ -192,62 +298,55 @@ export default function StudyDetailPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {/* Left column - Patient & Study info */}
             <div className="space-y-4">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Patient</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div>
-                    <span className="text-lg font-semibold">{formatPatientName(study.patientName)}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-y-2 text-sm">
-                    <span className="text-muted-foreground">Patient ID</span>
-                    <span className="font-mono text-xs">{study.patientId}</span>
-                    {study.patientBirthDate && (
-                      <>
-                        <span className="text-muted-foreground">Birth Date</span>
-                        <span>{format(study.patientBirthDate, 'MMM dd, yyyy')}</span>
-                      </>
-                    )}
-                    {study.patientSex && (
-                      <>
-                        <span className="text-muted-foreground">Sex</span>
-                        <span>{study.patientSex === 'M' ? 'Male' : study.patientSex === 'F' ? 'Female' : 'Other'}</span>
-                      </>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+              <MetadataCard
+                title="Patient"
+                fields={[
+                  { label: 'Name', value: formatPatientName(study.patientName) },
+                  { label: 'MRN', value: study.patientId, mono: true },
+                  {
+                    label: 'DOB',
+                    value: study.patientBirthDate
+                      ? format(study.patientBirthDate, 'MMM dd, yyyy')
+                      : undefined,
+                  },
+                  {
+                    label: 'Sex',
+                    value: study.patientSex
+                      ? study.patientSex === 'M'
+                        ? 'Male'
+                        : study.patientSex === 'F'
+                          ? 'Female'
+                          : 'Other'
+                      : undefined,
+                  },
+                ]}
+              />
+
+              <MetadataCard
+                title="Study Info"
+                fields={[
+                  { label: 'Date', value: format(study.studyDate, 'MMM dd, yyyy') },
+                  { label: 'Time', value: study.studyTime || undefined },
+                  { label: 'Description', value: study.studyDescription || undefined },
+                  { label: 'Accession #', value: study.accessionNumber, mono: true },
+                  {
+                    label: 'Modality',
+                    value: (
+                      <div className="flex gap-1">
+                        {study.modalities.map((m) => (
+                          <ModalityBadge key={m} modality={m} />
+                        ))}
+                      </div>
+                    ),
+                  },
+                ]}
+              />
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Study Info</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="grid grid-cols-2 gap-y-2 text-sm">
-                    <span className="text-muted-foreground">Date</span>
-                    <span>{format(study.studyDate, 'MMM dd, yyyy')}</span>
-                    {study.studyTime && (
-                      <>
-                        <span className="text-muted-foreground">Time</span>
-                        <span>{study.studyTime}</span>
-                      </>
-                    )}
-                    <span className="text-muted-foreground">Description</span>
-                    <span>{study.studyDescription || '—'}</span>
-                    <span className="text-muted-foreground">Accession #</span>
-                    <span className="font-mono text-xs">{study.accessionNumber}</span>
-                    <span className="text-muted-foreground">Modality</span>
-                    <div className="flex gap-1">
-                      {study.modalities.map((m) => <ModalityBadge key={m} modality={m} />)}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Statistics</CardTitle>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Statistics
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-3 gap-3 text-center">
@@ -279,7 +378,11 @@ export default function StudyDetailPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="flex gap-1.5 flex-wrap">
-                      {study.labels.map((l) => <Badge key={l} variant="secondary">{l}</Badge>)}
+                      {study.labels.map((l) => (
+                        <Badge key={l} variant="secondary">
+                          {l}
+                        </Badge>
+                      ))}
                     </div>
                   </CardContent>
                 </Card>
@@ -291,10 +394,21 @@ export default function StudyDetailPage() {
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Series ({series.length})</CardTitle>
-                    <ToggleGroup type="single" value={seriesView} onValueChange={(v) => v && setSeriesView(v as 'grid' | 'table')} size="sm">
-                      <ToggleGroupItem value="grid" aria-label="Grid view"><LayoutGrid className="h-3.5 w-3.5" /></ToggleGroupItem>
-                      <ToggleGroupItem value="table" aria-label="Table view"><List className="h-3.5 w-3.5" /></ToggleGroupItem>
+                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                      Series ({series.length})
+                    </CardTitle>
+                    <ToggleGroup
+                      type="single"
+                      value={seriesView}
+                      onValueChange={(v) => v && setSeriesView(v as 'grid' | 'table')}
+                      size="sm"
+                    >
+                      <ToggleGroupItem value="grid" aria-label="Grid view">
+                        <LayoutGrid className="h-3.5 w-3.5" />
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="table" aria-label="Table view">
+                        <List className="h-3.5 w-3.5" />
+                      </ToggleGroupItem>
                     </ToggleGroup>
                   </div>
                 </CardHeader>
@@ -311,10 +425,16 @@ export default function StudyDetailPage() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 mb-1">
                               <ModalityBadge modality={s.modality} />
-                              <span className="text-xs text-muted-foreground">#{s.seriesNumber}</span>
+                              <span className="text-xs text-muted-foreground">
+                                #{s.seriesNumber}
+                              </span>
                             </div>
-                            <p className="text-sm font-medium truncate">{s.seriesDescription || 'No description'}</p>
-                            <p className="text-xs text-muted-foreground">{s.numberOfInstances} instances</p>
+                            <p className="text-sm font-medium truncate">
+                              {s.seriesDescription || 'No description'}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {s.numberOfInstances} instances
+                            </p>
                           </div>
                         </div>
                       ))}
@@ -339,15 +459,24 @@ export default function StudyDetailPage() {
                               onClick={() => navigate(`/studies/${studyId}/series/${s.id}`)}
                             >
                               <TableCell className="font-medium">{s.seriesNumber}</TableCell>
-                              <TableCell><ModalityBadge modality={s.modality} /></TableCell>
-                              <TableCell className="text-sm">{s.seriesDescription || '—'}</TableCell>
-                              <TableCell className="text-sm text-muted-foreground">{s.numberOfInstances}</TableCell>
-                            <TableCell className="font-mono text-xs text-muted-foreground max-w-[250px]">
+                              <TableCell>
+                                <ModalityBadge modality={s.modality} />
+                              </TableCell>
+                              <TableCell className="text-sm">
+                                {s.seriesDescription || '—'}
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground">
+                                {s.numberOfInstances}
+                              </TableCell>
+                              <TableCell className="font-mono text-xs text-muted-foreground max-w-[250px]">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <span className="truncate block">{s.seriesInstanceUID}</span>
                                   </TooltipTrigger>
-                                  <TooltipContent side="top" className="max-w-md font-mono text-xs break-all">
+                                  <TooltipContent
+                                    side="top"
+                                    className="max-w-md font-mono text-xs break-all"
+                                  >
                                     {s.seriesInstanceUID}
                                   </TooltipContent>
                                 </Tooltip>
@@ -364,11 +493,15 @@ export default function StudyDetailPage() {
               {/* UID Info */}
               <Card className="mt-4">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Identifiers</CardTitle>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    Identifiers
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   <div>
-                    <span className="text-muted-foreground block text-xs mb-0.5">Study Instance UID</span>
+                    <span className="text-muted-foreground block text-xs mb-0.5">
+                      Study Instance UID
+                    </span>
                     <code className="font-dicom text-xs break-all">{study.studyInstanceUID}</code>
                   </div>
                   <Separator />
@@ -403,7 +536,13 @@ export default function StudyDetailPage() {
         <SendStudyDialog
           open={sendOpen}
           onOpenChange={setSendOpen}
-          studies={[{ id: study.id, patientName: formatPatientName(study.patientName), studyDescription: study.studyDescription }]}
+          studies={[
+            {
+              id: study.id,
+              patientName: formatPatientName(study.patientName),
+              studyDescription: study.studyDescription,
+            },
+          ]}
         />
       )}
       {study && (

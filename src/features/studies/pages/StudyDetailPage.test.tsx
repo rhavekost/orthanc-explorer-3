@@ -117,6 +117,23 @@ function renderPage() {
 
 /* ── Tests ─────────────────────────────────────────────────────── */
 
+describe('StudyDetailPage — metadata sections', () => {
+  it('renders a region with accessible name "Patient"', () => {
+    renderPage();
+    expect(screen.getByRole('region', { name: /^Patient$/i })).toBeInTheDocument();
+  });
+
+  it('renders a region with accessible name "Study Info"', () => {
+    renderPage();
+    expect(screen.getByRole('region', { name: /^Study Info$/i })).toBeInTheDocument();
+  });
+
+  it('renders a ModalityBadge with aria-label matching /Modality /i', () => {
+    renderPage();
+    expect(screen.getByLabelText(/Modality /i)).toBeInTheDocument();
+  });
+});
+
 describe('StudyDetailPage — mutation error handlers', () => {
   beforeEach(() => {
     mockDeleteStudyAction.mockReset();
@@ -138,15 +155,15 @@ describe('StudyDetailPage — mutation error handlers', () => {
 
     // Confirm in the dialog
     // i18n keys are returned as-is in test env: t('studies.deletePermanently')
-    const confirmButton = await screen.findByRole('button', { name: /studies\.deletePermanently/i });
+    const confirmButton = await screen.findByRole('button', {
+      name: /studies\.deletePermanently/i,
+    });
     await act(async () => {
       fireEvent.click(confirmButton);
     });
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(
-        expect.stringContaining('corr-abc-123'),
-      );
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('corr-abc-123'));
     });
   });
 
@@ -163,9 +180,7 @@ describe('StudyDetailPage — mutation error handlers', () => {
     });
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(
-        expect.stringContaining('corr-xyz-789'),
-      );
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('corr-xyz-789'));
     });
   });
 
@@ -195,7 +210,9 @@ describe('StudyDetailPage — mutation error handlers', () => {
     });
 
     // i18n keys are returned as-is in test env: t('studies.deletePermanently')
-    const confirmButton = await screen.findByRole('button', { name: /studies\.deletePermanently/i });
+    const confirmButton = await screen.findByRole('button', {
+      name: /studies\.deletePermanently/i,
+    });
     await act(async () => {
       fireEvent.click(confirmButton);
     });
