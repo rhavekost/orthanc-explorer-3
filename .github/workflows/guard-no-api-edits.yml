@@ -1,0 +1,22 @@
+# .github/workflows/guard-no-api-edits.yml
+name: Guard — no API/auth edits on ui-v2 branches
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  guard:
+    if: startsWith(github.head_ref, 'feat/ui-v2') || startsWith(github.head_ref, 'refactor/ui-v2')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Reject edits under protected paths
+        run: |
+          git fetch origin main
+          changed=$(git diff --name-only origin/main...HEAD)
+          echo "$changed"
+          if echo "$changed" | grep -E '^(src/api/|src/lib/client\.ts|src/lib/audit\.ts|src/config/runtime\.ts|public/config\.js)'; then
+            echo "::error::UI refactor branches must not modify API, client, audit, runtime config, or public/config.js"
+            exit 1
+          fi
