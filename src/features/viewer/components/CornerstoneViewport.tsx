@@ -139,13 +139,12 @@ export function CornerstoneViewport({
       const engine = engineRef.current;
       if (engine) {
         const tg = ToolGroupManager.getToolGroup(toolGroupId);
-        tg?.removeViewports(engine.id, viewportIdRef.current);
+        tg?.removeViewports(engine.id, viewportId);
         engine.destroy();
         engineRef.current = null;
       }
       // Do NOT call setEngineReady here — component is unmounting, state is discarded
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toolGroupId]);
 
   // Report total frame count to parent whenever imageIds list changes.

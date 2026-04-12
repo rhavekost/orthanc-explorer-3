@@ -9,7 +9,6 @@ const SHORTCUTS: { key: string; action: string }[] = [
   { key: '← / →', action: 'Previous / next frame' },
   { key: 'Space', action: 'Play / pause' },
   { key: 'r', action: 'Reset view' },
-  { key: 'i', action: 'Invert' },
   { key: '?', action: 'Show shortcuts' },
 ];
 

@@ -80,11 +80,12 @@ export default function ViewerPage() {
   }, []);
 
   const invertView = useCallback(() => {
-    // Invert is a visual operation — apply an extreme W/L that simulates invert.
-    // A proper Cornerstone invert would call viewport.setProperties({ invert: true });
-    // but that API isn't accessible here without a ref. As a safe fallback we toggle
-    // a W/L that visually signals the shortcut fired without breaking the viewer.
-    setVoiOverride((prev) => (prev ? undefined : { ww: -400, wc: 40 }));
+    // STUB: Cornerstone3D supports viewport.setProperties({ invert: true }) but that
+    // API requires a direct viewport ref which is encapsulated inside CornerstoneViewport.
+    // Implementing it requires exposing a ref callback or an imperative handle from
+    // CornerstoneMultiViewport. The previous approach used a negative window width
+    // ({ ww: -400 }) which is undefined behavior per DICOM PS 3.3 C.11.2.1.2 (WW must
+    // be > 1). Until the ref API is plumbed through, invert is intentionally a no-op.
   }, []);
 
   const showLegend = useCallback(() => {
@@ -135,11 +136,7 @@ export default function ViewerPage() {
       };
       return next;
     });
-    setActiveSlot(slotIndex);
-    setFrameIndex(0);
-    setTotalFrames(0);
-    setIsPlaying(false);
-    setVoiOverride(undefined);
+    handleSlotActivate(slotIndex);
   };
 
   const handleApplyWL = (preset: WLPreset) => {
@@ -150,12 +147,6 @@ export default function ViewerPage() {
   const patientLabel = study
     ? `${formatPatientName(study.patientName)} · ${study.studyDescription ?? study.modalities.join('/')}`
     : 'Loading…';
-
-  // Determine active slot's modality for WLPresets hint
-  const activeModality =
-    slotSeries[activeSlot] !== null
-      ? (seriesList ?? []).find((s) => s.id === slotSeries[activeSlot]?.orthancSeriesId)?.modality
-      : undefined;
 
   return (
     <div className="flex flex-col h-screen bg-[#0a0a1a] text-white overflow-hidden">
@@ -255,7 +246,7 @@ export default function ViewerPage() {
         <Separator orientation="vertical" className="h-4 bg-white/20 mx-1" />
 
         {/* W/L Presets */}
-        <WLPresets onApply={handleApplyWL} defaultModality={activeModality} />
+        <WLPresets onApply={handleApplyWL} />
 
         <Separator orientation="vertical" className="h-4 bg-white/20 mx-1" />
 

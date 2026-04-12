@@ -18,8 +18,6 @@ export type WLPreset = { ww: number; wc: number };
 
 interface WLPresetsProps {
   onApply: (preset: WLPreset) => void;
-  /** TODO(task-4.4): use to auto-highlight CT vs MR preset group when viewer wires this component */
-  defaultModality?: string;
 }
 
 export function WLPresets({ onApply }: WLPresetsProps) {

@@ -9,7 +9,6 @@ describe('ShortcutLegend', () => {
     expect(screen.getByText(/previous \/ next frame/i)).toBeInTheDocument();
     expect(screen.getByText(/play \/ pause/i)).toBeInTheDocument();
     expect(screen.getByText(/reset view/i)).toBeInTheDocument();
-    expect(screen.getByText(/invert/i)).toBeInTheDocument();
     expect(screen.getByText(/show shortcuts/i)).toBeInTheDocument();
   });
 
@@ -24,7 +23,7 @@ describe('ShortcutLegend', () => {
     const dl = container.ownerDocument.querySelector('dl');
     expect(dl).toBeInTheDocument();
     const dts = container.ownerDocument.querySelectorAll('dt');
-    expect(dts.length).toBeGreaterThanOrEqual(5);
+    expect(dts.length).toBeGreaterThanOrEqual(4);
   });
 
   it('does not render dialog content when closed', () => {
