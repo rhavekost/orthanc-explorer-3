@@ -1,123 +1,54 @@
 # Orthanc Explorer 3
 
-A React SPA wired to a local Orthanc DICOM server with healthcare-grade architecture: typed API layer, audit seam, PHI-safe logging, runtime deployment mode config, and global health tracking.
+React 18 + Vite SPA (no SSR) in front of an Orthanc DICOM server: typed API layer, audit seam on every write, PHI-safe logging, runtime deployment-mode config, global health tracking. Library versions are in `package.json`.
+
+When an instruction here conflicts with the existing code or passing tests, the code and tests win; say which instruction looks stale.
+
+<!-- Reworked 2026-12-12 with the rework-claude-md skill. Path-specific guidance lives in .claude/rules/. -->
 
 ## Commands
 
-### Development
-```bash
-# Install dependencies
-npm install
+Use npm. `package-lock.json` is the maintained lockfile; `bun.lock` / `bun.lockb` are leftovers from the Lovable scaffold and are not updated when dependencies change.
 
-# Start the local Docker stack (Orthanc + Azure emulator + Postgres)
-docker compose -f docker-compose.dev.yml up -d
+| Task                               | Command                                                                                                                                                    |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install                            | `npm install`                                                                                                                                              |
+| Dev server (http://localhost:5173) | `npm run dev`                                                                                                                                              |
+| Unit tests (Vitest, jsdom)         | `npm run test`                                                                                                                                             |
+| One test file                      | `npx vitest run src/lib/audit.test.ts`                                                                                                                     |
+| Lint                               | `npm run lint`                                                                                                                                             |
+| Typecheck                          | `npx tsc --noEmit -p tsconfig.app.json`                                                                                                                    |
+| Production build                   | `npm run build` (`npm run build:dev` for a development-mode build)                                                                                         |
+| Start the local Docker stack       | `docker compose -f docker-compose.dev.yml up -d`                                                                                                           |
+| Seed sample DICOM (stack running)  | `docker compose -f docker-compose.dev.yml --profile seed up seeder` (needs the gitignored `test-data/sample.dcm`; download steps in `test-data/README.md`) |
+| Playwright smoke suite             | `npm run test:smoke` (starts stack + dev server; `npm run test:smoke:tests-only` if both are up; `npm run playwright:install` once)                        |
 
-# Seed sample DICOM data (optional, requires stack running)
-docker compose -f docker-compose.dev.yml --profile seed up seeder
+Typecheck with `-p tsconfig.app.json`. Plain `npx tsc --noEmit` checks nothing, because the root `tsconfig.json` is `"files": []` plus project references, so it exits 0 in a fraction of a second. As of 2026-12-12 the real app typecheck reports 14 errors on `main` (strict mode is off); don't add new ones.
 
-# Start dev server (app at http://localhost:5173)
-npm run dev
-
-# Preview production build locally
-npm run preview
-```
-
-### Testing
-```bash
-# Run all tests (single pass)
-npm run test
-
-# Watch mode
-npm run test:watch
-
-# Run a single test file
-npx vitest run src/lib/audit.test.ts
-```
-
-### Build & Quality
-```bash
-# Production build
-npm run build
-
-# Development build (with source maps)
-npm run build:dev
-
-# Lint
-npm run lint
-
-# TypeScript type check (no emit)
-npx tsc --noEmit
-```
+Before calling work done: `npm run lint` (0 errors; warnings exist), `npm run test`, and the app typecheck.
 
 ## Architecture
 
-- `src/lib/` — cross-cutting singletons: `client`, `health`, `logger`, `audit`, `errors`, `correlation`
-- `src/api/` — typed Orthanc REST endpoint wrappers, one file per resource (studies, series, instances, modalities, peers, jobs, etc.)
-- `src/actions/` — audit seam: every write (delete, send, anonymize, modify, upload) emits an `AuditEvent` before/after execution
-- `src/features/` — React UI components and hooks grouped by domain (studies, series, instances, viewer, upload, audit, settings, etc.)
-- `src/store/` — Zustand stores for global UI, sessions, uploads, jobs, tabs, and audit
-- `src/config/` — runtime config: `runtime.ts` parses `window.__OE3_CONFIG__` via Zod at boot; `features.ts` for feature flags
-- `src/pages/` — top-level route pages
-- Entry point: `src/main.tsx` — calls `loadConfig()` before mounting React; shows a PHI-safe error screen on config failure
-- Runtime config: `public/config.js` — replaced at deploy time; sets `orthancUrl`, `authMode`, `features`, `branding`
-- Dev proxy: `vite.config.ts` rewrites `/orthanc-proxy → http://localhost:8042` to avoid CORS in dev
+- `src/main.tsx` calls `loadConfig()` before mounting React and renders a static error screen if config fails.
+- Routes are declared in `src/App.tsx`. Route pages live in `src/features/<domain>/pages/`; `src/app/` holds layout and providers (auth, errors, tasks). `src/pages/` only has the `NotFound.tsx` that `App.tsx` uses (`src/app/router/NotFound.tsx` is an unused duplicate).
+- `src/api/` wraps Orthanc REST, one file per resource with a co-located test. All HTTP goes through `src/lib/client.ts`.
+- `src/actions/` is the audit seam: every write (delete, send, anonymize, modify, upload, modality changes) is an action that calls the API and emits an audit event. Feature code calls actions for writes, never `src/api/` write methods directly.
+- `src/lib/` holds cross-cutting singletons: `client`, `health`, `logger`, `audit`, `errors`, `correlation`, Cornerstone setup.
+- `src/features/<domain>/` holds UI, hooks and stores per domain (studies, series, instances, viewer, upload, activity, audit, settings, servers, tasks). `src/store/` has the global Zustand stores; server state uses TanStack Query.
+- `src/shared/` holds cross-feature API adapters, components, hooks and types. `src/components/ui/` is shadcn/ui output.
+- `src/config/runtime.ts` validates `window.__OE3_CONFIG__` (set by `public/config.js`) with Zod; `src/config/features.ts` holds feature flags.
 
-## Tech Stack
+## Conventions
 
-- **Language:** TypeScript 5.8
-- **Framework:** React 18 + Vite 5 (SPA, no SSR)
-- **Routing:** React Router DOM v6
-- **State:** Zustand v5 (global stores) + TanStack Query v5 (server state)
-- **Styling:** Tailwind CSS v3 + shadcn/ui (Radix UI primitives)
-- **Validation:** Zod (runtime config parsing and input validation)
-- **i18n:** i18next + react-i18next
-- **Testing:** Vitest + React Testing Library + jsdom
-- **Backend:** Orthanc DICOM server (Docker) with PostgreSQL index + DICOMweb plugin
-- **Emulator:** Azure DICOM Service Emulator (for `authMode: "oidc"` dev testing)
+- Import from `src/` with the `@/` alias.
+- Tests sit next to source: `foo.ts` gets `foo.test.ts`. Vitest only collects `src/**/*.{test,spec}.{ts,tsx}`; Playwright smoke specs live in `e2e/smoke/`. `jest-axe`'s `toHaveNoViolations` is registered globally for accessibility assertions.
+- Don't use `console.*` in source; log through `src/lib/logger.ts`, which drops any field not on its allowlist so PHI can't reach logs.
+- No real PHI anywhere in the repo or the dev stack. Use the fixtures in `test-data/`.
 
-## Local Services (Docker)
+## Gotchas
 
-| Service | Port | Purpose |
-|---------|------|---------|
-| `orthanc` | 8042 (HTTP), 4242 (DICOM) | Orthanc DICOM server |
-| `azure-emulator` | 8080 | Azure DICOM Service Emulator |
-| `postgres` | 5432 | Shared database (orthanc + dicom_emulator schemas) |
-
-## Deployment Modes
-
-Controlled by `window.__OE3_CONFIG__.authMode` in `public/config.js`:
-
-| `authMode` | Description |
-|------------|-------------|
-| `"none"` | No auth — direct Orthanc plugin access (dev default) |
-| `"basic"` | HTTP Basic auth |
-| `"oidc"` | OIDC/OAuth2 via Azure DICOM emulator |
-| `"smart"` | SMART-on-FHIR launch |
-
-## Code Style & Conventions
-
-- All imports use the `@/` alias (maps to `src/`)
-- Each Orthanc resource type has a dedicated file in `src/api/` — follow the existing pattern for new endpoints
-- Write operations in `src/actions/` must emit `AuditEvent` before and after; never write directly from feature components
-- Tests live alongside source files: `foo.ts` → `foo.test.ts`
-- No `console.log` in source — use `src/lib/logger.ts` (PHI-safe)
-
-## Key Files
-
-| File | Purpose |
-|------|---------|
-| `public/config.js` | Runtime config injected at deploy — dev placeholder only; replaced in production |
-| `src/config/runtime.ts` | Zod schema + `loadConfig()` / `getConfig()` — parsed once at boot |
-| `src/lib/client.ts` | Central HTTP client for all Orthanc requests |
-| `src/lib/audit.ts` | AuditEvent emitter used by all write actions |
-| `src/lib/health.ts` | Global health tracking singleton |
-| `docker-compose.dev.yml` | Full local dev stack definition |
-| `docker/postgres-init.sh` | Creates the `dicom_emulator` database on first start |
-| `docs/plans/` | Architecture and smoke-test planning documents |
-
-## Important Constraints
-
-- Never edit `public/config.js` for production values — it is a dev placeholder; production config is injected by the deployment target
-- The `oauth-plugin` service in `docker-compose.dev.yml` is disabled by default (requires `--profile oauth`) and has a known TODO before it can be used — see inline comments
-- Dev Postgres credentials (`dev`/`dev`) are hardcoded in `docker-compose.dev.yml` — never use these in production
-- `src/api/` files must not log PHI; route through `src/lib/logger.ts` which scrubs identifiers
+- `public/config.js` is a dev placeholder that the deployment target replaces. Don't put production values in it.
+- In dev, `orthancUrl` is `/orthanc-proxy`, which `vite.config.ts` proxies to `http://localhost:8042`, so the browser never makes a cross-origin call.
+- PRs from `feat/ui-v2*` or `refactor/ui-v2*` branches fail CI (`.github/workflows/guard-no-api-edits.yml`) if they touch `src/api/`, `src/lib/client.ts`, `src/lib/audit.ts`, `src/config/runtime.ts` or `public/config.js`.
+- Dev stack credentials (`dev`/`dev`) in `docker-compose.dev.yml` are for local use only.
+- Design and implementation plans are in `docs/plans/` (dated filenames).
